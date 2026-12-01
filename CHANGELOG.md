@@ -22,6 +22,13 @@ All notable changes to this project will be documented in this file.
 
 ## [unreleased]
 
+## [0.2.0+libjxl-0.13.0](https://github.com/Zetier/jxl-sys/compare/v0.1.13+libjxl-0.13.0...v0.2.0+libjxl-0.13.0) - 2026-12-01
+
+### Other
+
+- release v0.1.13+libjxl-0.13.0
+- *(deps)* update bindgen requirement from 0.72 to 0.73
+
 ## [0.1.13+libjxl-0.13.0](https://github.com/Zetier/jxl-sys/compare/v0.1.12+libjxl-0.12.0...v0.1.13+libjxl-0.13.0) - 2026-12-01
 
 ### Fixed

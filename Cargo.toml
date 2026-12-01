@@ -1,6 +1,6 @@
 [package]
 name = "jxl-sys"
-version = "0.1.13+libjxl-0.13.0"
+version = "0.2.0+libjxl-0.13.0"
 authors = [
   "ApertureC Team <aperturec@zetier.com>",
   "Joe Kale <joe@zetier.com>"
