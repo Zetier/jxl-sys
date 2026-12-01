@@ -3,8 +3,8 @@ use cmake::Config;
 use regex::Regex;
 use semver::Version;
 #[cfg(all(target_os = "windows", target_env = "msvc"))]
-use std::process::{Command, Stdio};
-use std::{env, ffi::OsStr, fs, path::PathBuf, thread};
+use std::process::Stdio;
+use std::{env, ffi::OsStr, fs, path::PathBuf, process::Command, thread};
 
 const PREFIX: &str = "libjxl-";
 
@@ -65,6 +65,7 @@ fn main() -> Result<()> {
 
     validate_version()?;
 
+    let out_dir = PathBuf::from(env::var("OUT_DIR")?);
     let mut cfg = Config::new("libjxl");
     if cfg!(all(target_os = "windows", target_env = "msvc")) {
         if env::var_os("CMAKE_GENERATOR").is_none() && ninja_available() {
@@ -101,8 +102,14 @@ fn main() -> Result<()> {
             bail!("the `lto` feature currently supports only Linux targets");
         }
 
-        println!("cargo:rerun-if-env-changed=LDFLAGS");
-        let linker_flags = env::var_os("LDFLAGS").unwrap_or_default();
+        if let Some(ar) = rust_llvm_ar()? {
+            // CMake caches its archiver with the compiler configuration.
+            dst.out_dir(out_dir.join("llvm"))
+                .define("CMAKE_AR", ar)
+                .define("CMAKE_C_ARCHIVE_FINISH", "<CMAKE_AR> s <TARGET>")
+                .define("CMAKE_CXX_ARCHIVE_FINISH", "<CMAKE_AR> s <TARGET>");
+        }
+
         let target = env::var("TARGET")?;
         dst.define("CMAKE_CXX_FLAGS", "-flto=full")
             .define("CMAKE_C_FLAGS", "-flto=full")
@@ -110,7 +117,7 @@ fn main() -> Result<()> {
             .define("CMAKE_C_COMPILER_TARGET", &target)
             .define("CMAKE_CXX_COMPILER", "clang++")
             .define("CMAKE_CXX_COMPILER_TARGET", target)
-            .define("CMAKE_EXE_LINKER_FLAGS", linker_flags)
+            .define("CMAKE_EXE_LINKER_FLAGS", "-flto=full")
     } else {
         dst
     }
@@ -154,9 +161,28 @@ fn main() -> Result<()> {
 
     bindings
         .generate()?
-        .write_to_file(PathBuf::from(env::var("OUT_DIR")?).join("bindings.rs"))?;
+        .write_to_file(out_dir.join("bindings.rs"))?;
 
     Ok(())
+}
+
+fn rust_llvm_ar() -> Result<Option<PathBuf>> {
+    let rustc = env::var_os("RUSTC").ok_or_else(|| anyhow!("Cargo did not set RUSTC"))?;
+    let output = Command::new(rustc).args(["--print", "sysroot"]).output()?;
+    if !output.status.success() {
+        bail!(
+            "rustc --print sysroot failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+
+    let sysroot = String::from_utf8(output.stdout)?;
+    let ar = PathBuf::from(sysroot.trim())
+        .join("lib/rustlib")
+        .join(env::var("HOST")?)
+        .join("bin")
+        .join(format!("llvm-ar{}", env::consts::EXE_SUFFIX));
+    Ok(ar.is_file().then_some(ar))
 }
 
 #[cfg(all(target_os = "windows", target_env = "msvc"))]

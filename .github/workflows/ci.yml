@@ -47,7 +47,4 @@ jobs:
         with:
           components: clippy
       - name: Run clippy
-        run: |
-          rust_target_dir="$(dirname "$(rustc --print target-libdir)")"
-          rust_lld="${rust_target_dir}/bin/gcc-ld/ld.lld"
-          LDFLAGS="--ld-path=${rust_lld}" cargo clippy --all-targets --all-features -- -D warnings
+        run: cargo clippy --all-targets --all-features -- -D warnings
