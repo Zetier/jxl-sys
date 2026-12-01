@@ -48,6 +48,7 @@ fn validate_version() -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    println!("cargo:rerun-if-changed=cmake/CMakeLists.txt");
     println!("cargo:rerun-if-changed=libjxl/");
     println!("cargo:rerun-if-env-changed=CMAKE_GENERATOR");
     println!("cargo:rustc-link-lib=static=jxl");
@@ -65,7 +66,7 @@ fn main() -> Result<()> {
 
     validate_version()?;
 
-    let mut cfg = Config::new("libjxl");
+    let mut cfg = Config::new("cmake");
     if cfg!(all(target_os = "windows", target_env = "msvc")) {
         if env::var_os("CMAKE_GENERATOR").is_none() && ninja_available() {
             cfg.generator("Ninja");
