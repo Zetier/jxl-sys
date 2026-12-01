@@ -48,7 +48,6 @@ fn validate_version() -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    println!("cargo:rerun-if-changed=cmake/CMakeLists.txt");
     println!("cargo:rerun-if-changed=libjxl/");
     println!("cargo:rerun-if-env-changed=CMAKE_GENERATOR");
     println!("cargo:rustc-link-lib=static=jxl");
@@ -66,7 +65,7 @@ fn main() -> Result<()> {
 
     validate_version()?;
 
-    let mut cfg = Config::new("cmake");
+    let mut cfg = Config::new("libjxl");
     if cfg!(all(target_os = "windows", target_env = "msvc")) {
         if env::var_os("CMAKE_GENERATOR").is_none() && ninja_available() {
             cfg.generator("Ninja");
@@ -102,6 +101,8 @@ fn main() -> Result<()> {
             bail!("the `lto` feature currently supports only Linux targets");
         }
 
+        println!("cargo:rerun-if-env-changed=LDFLAGS");
+        let linker_flags = env::var_os("LDFLAGS").unwrap_or_default();
         let target = env::var("TARGET")?;
         dst.define("CMAKE_CXX_FLAGS", "-flto=full")
             .define("CMAKE_C_FLAGS", "-flto=full")
@@ -109,7 +110,7 @@ fn main() -> Result<()> {
             .define("CMAKE_C_COMPILER_TARGET", &target)
             .define("CMAKE_CXX_COMPILER", "clang++")
             .define("CMAKE_CXX_COMPILER_TARGET", target)
-            .define("CMAKE_EXE_LINKER_FLAGS", "-flto=full")
+            .define("CMAKE_EXE_LINKER_FLAGS", linker_flags)
     } else {
         dst
     }
