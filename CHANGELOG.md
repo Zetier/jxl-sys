@@ -22,6 +22,18 @@ All notable changes to this project will be documented in this file.
 
 ## [unreleased]
 
+## [0.1.13+libjxl-0.13.0](https://github.com/Zetier/jxl-sys/compare/v0.1.12+libjxl-0.12.0...v0.1.13+libjxl-0.13.0) - 2026-12-01
+
+### Fixed
+
+- use Rust llvm-ar for full LTO archives
+- use LLD for native LTO links in CI
+- skip Highway diagnostics in crate builds
+
+### Other
+
+- *(deps)* update libjxl to 0.13.0
+
 ## [0.1.11+libjxl-0.11.2](https://github.com/Zetier/jxl-sys/compare/v0.1.10+libjxl-0.11.2...v0.1.11+libjxl-0.11.2) - 2026-07-29
 
 ### Other
